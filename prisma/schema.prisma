@@ -1,0 +1,218 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ─── Enums ────────────────────────────────────────────────────────────────────
+
+enum OrgRole {
+  owner
+  admin
+  moderator
+  scanner
+  member
+  guest
+}
+
+enum TicketKind {
+  online
+  spot
+  age_locked
+}
+
+enum TicketStatus {
+  pending
+  confirmed
+  scanned
+  cancelled
+}
+
+// ─── User ─────────────────────────────────────────────────────────────────────
+
+model User {
+  id          String    @id @default(cuid())
+  supabaseId  String    @unique
+  email       String    @unique
+  username    String    @unique
+  name        String
+  avatarUrl   String?
+  bio         String?
+  dateOfBirth DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  orgMemberships  OrgMember[]
+  ticketPurchases TicketPurchase[]
+  following       Follow[]         @relation("Follower")
+  followers       Follow[]         @relation("Following")
+  posts           Post[]
+
+  @@index([username])
+  @@index([supabaseId])
+}
+
+// ─── Organization ─────────────────────────────────────────────────────────────
+
+model Organization {
+  id          String  @id @default(cuid())
+  name        String
+  slug        String  @unique
+  description String?
+  avatarUrl   String?
+  bannerUrl   String?
+  isPublic    Boolean @default(true)
+  category    String?
+  website     String?
+
+  stripeAccountId String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members    OrgMember[]
+  events     Event[]
+  posts      Post[]
+  followedBy Follow[]
+
+  @@index([slug])
+}
+
+// ─── Org Membership ───────────────────────────────────────────────────────────
+
+model OrgMember {
+  id   String  @id @default(cuid())
+  role OrgRole @default(member)
+
+  userId String
+  orgId  String
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  joinedAt DateTime @default(now())
+
+  @@unique([userId, orgId])
+  @@index([orgId])
+  @@index([userId])
+}
+
+// ─── Event ────────────────────────────────────────────────────────────────────
+
+model Event {
+  id          String    @id @default(cuid())
+  title       String
+  description String?
+  bannerUrl   String?
+  location    String?
+  isVirtual   Boolean   @default(false)
+  virtualUrl  String?
+  isPublic    Boolean   @default(true)
+  capacity    Int?
+  startsAt    DateTime
+  endsAt      DateTime?
+
+  orgId        String
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  ticketTypes TicketType[]
+
+  @@index([orgId])
+  @@index([startsAt])
+}
+
+// ─── Ticket Type ──────────────────────────────────────────────────────────────
+
+model TicketType {
+  id       String     @id @default(cuid())
+  name     String
+  kind     TicketKind
+  price    Int        @default(0) // in cents
+  capacity Int?
+  minAge   Int?
+  isActive Boolean    @default(true)
+
+  eventId String
+  event   Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  purchases TicketPurchase[]
+
+  @@index([eventId])
+}
+
+// ─── Ticket Purchase ──────────────────────────────────────────────────────────
+
+model TicketPurchase {
+  id     String       @id @default(cuid())
+  status TicketStatus @default(pending)
+  qrCode String       @unique // HMAC-signed token
+
+  stripePaymentIntentId String?
+  paidAt                DateTime?
+  scannedAt             DateTime?
+  scannedById           String?
+
+  userId       String
+  ticketTypeId String
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ticketType TicketType @relation(fields: [ticketTypeId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([ticketTypeId])
+  @@index([qrCode])
+}
+
+// ─── Follow ───────────────────────────────────────────────────────────────────
+
+model Follow {
+  id String @id @default(cuid())
+
+  followerId String
+  follower   User   @relation("Follower", fields: [followerId], references: [id], onDelete: Cascade)
+
+  followingUserId String?
+  followingUser   User?         @relation("Following", fields: [followingUserId], references: [id], onDelete: Cascade)
+
+  followingOrgId String?
+  followingOrg   Organization? @relation(fields: [followingOrgId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([followerId, followingUserId])
+  @@unique([followerId, followingOrgId])
+  @@index([followerId])
+}
+
+// ─── Post ─────────────────────────────────────────────────────────────────────
+
+model Post {
+  id       String  @id @default(cuid())
+  content  String
+  imageUrl String?
+
+  authorId String
+  author   User   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  orgId String?
+  org   Organization? @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([orgId])
+  @@index([authorId])
+}
