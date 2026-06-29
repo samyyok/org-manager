@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server"
 
 const PROTECTED_PREFIXES = ["/feed", "/my-tickets", "/settings", "/org"]
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   // Skip auth entirely when Supabase isn't configured (local UI dev)
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
     return NextResponse.next({ request })

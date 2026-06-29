@@ -3,9 +3,47 @@
 import { useState } from "react"
 import Link from "next/link"
 import { Eye, EyeOff } from "lucide-react"
+import { createClient } from "@/lib/supabase/client"
+import {useRouter} from "next/navigation"
+
 
 export default function SignInPage() {
   const [showPassword, setShowPassword] = useState(false)
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [error, setError] = useState("");
+
+  const router = useRouter(); 
+
+  const supabase = createClient();
+
+
+  async function handleSubmit(){
+    setError("");
+    if (password !== confirm){
+      setError("passwords need to be matching.") 
+      return;
+    }
+
+    const {error} = await supabase.auth.signUp({email,
+      password,
+      options: {
+      emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/confirm?next=/sign-in`
+    }});
+    
+
+    if(error){
+      setError(error.message);
+    } else{
+      router.push('/wait')
+    }
+
+    
+
+
+  }
+
 
   return (
     <div className="w-full max-w-sm px-6 py-10">
@@ -16,12 +54,17 @@ export default function SignInPage() {
 
       <h1 className="text-4xl font-bold text-black mb-8">Create Account</h1>
 
-      <form className="flex flex-col gap-5">
+      <form className="flex flex-col gap-5" 
+      onSubmit={(e)=>{
+        e.preventDefault();
+        handleSubmit();
+        }}>
         <div className="flex flex-col gap-1.5">
           <label className="text-sm font-semibold text-black">E-mail address</label>
           <input
             type="email"
             placeholder="email"
+            onChange={(event) => {setEmail(event.target.value)}}
             className="w-full rounded-full px-5 py-3 bg-white border border-gray-200 text-sm text-gray-400 outline-none focus:ring-2 focus:ring-black/10"
           />
         </div>
@@ -32,6 +75,7 @@ export default function SignInPage() {
             <input
               type={showPassword ? "text" : "password"}
               placeholder="password"
+              onChange={(event) => {setPassword(event.target.value)}}
               className="w-full rounded-full px-5 py-3 pr-12 bg-white border border-gray-200 text-sm text-gray-400 outline-none focus:ring-2 focus:ring-black/10"
             />
             <button
@@ -50,6 +94,7 @@ export default function SignInPage() {
             <input
               type={showPassword ? "text" : "password"}
               placeholder="password"
+              onChange={(event) => {setConfirm(event.target.value)}}
               className="w-full rounded-full px-5 py-3 pr-12 bg-white border border-gray-200 text-sm text-gray-400 outline-none focus:ring-2 focus:ring-black/10"
             />
             <button
@@ -62,11 +107,15 @@ export default function SignInPage() {
           </div>
         </div>
 
+        {error && (
+          <p className="text-sm text-red-500 px-2">{error}</p>
+        )}
+
         <button
           type="submit"
           className="w-full rounded-full bg-black text-white text-base font-semibold py-3 hover:bg-black/80 transition-colors"
         >
-          Log in
+          Sign up
         </button>
       </form>
 

@@ -13,10 +13,11 @@ export default function OrgCard({name, imgUrl} : OrgCardProps) {
 
   function handleClick(){
     setClick(!click);
+    console.log(click);
   }
 
-  return (<div className="flex flex-row rounded-sm bg-white " onClick={handleClick}>
-    <img src={imgUrl} alt={name} width={18} height={18} />
+  return (<div className="flex max-w-screen flex-row rounded-[30] bg-white px-4 py-6 gap-3 items-center cursor-pointer shadow-sm" onClick={handleClick}>
+    <img src={imgUrl} alt={name} width={44} height={44} className="rounded-full" />
     <label> {name} </label>
   </div>)
 }

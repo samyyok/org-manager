@@ -3,9 +3,31 @@
 import { useState } from "react"
 import Link from "next/link"
 import { Eye, EyeOff } from "lucide-react"
+import { createClient } from "@/lib/supabase/client"
+import {useRouter} from "next/navigation"
+
 
 export default function SignInPage() {
   const [showPassword, setShowPassword] = useState(false)
+  const [password, setPassword] = useState("");
+  const [email, setEmail] = useState("");
+  const [error, setError] = useState("");
+
+  const supabase = createClient();
+  const router = useRouter();
+
+  async function submitForm(){
+    setError("");
+   const {error} =  await supabase.auth.signInWithPassword({ email, password })
+
+   if(error){
+      setError(error.message);
+   }else{
+    router.push('/feed')
+   }
+    
+
+  } 
 
   return (
     <div className="w-full max-w-sm px-6 py-10">
@@ -16,12 +38,17 @@ export default function SignInPage() {
 
       <h1 className="text-4xl font-bold text-black mb-8">Lets Get Started!</h1>
 
-      <form className="flex flex-col gap-5">
+      <form className="flex flex-col gap-5"
+      onSubmit={(e)=>{
+        e.preventDefault();
+        submitForm();
+        }}>
         <div className="flex flex-col gap-1.5">
           <label className="text-sm font-semibold text-black">E-mail address</label>
           <input
             type="email"
             placeholder="email"
+            onChange={(e)=>{setEmail(e.target.value)}}
             className="w-full rounded-full px-5 py-3 bg-white border border-gray-200 text-sm text-gray-400 outline-none focus:ring-2 focus:ring-black/10"
           />
         </div>
@@ -32,6 +59,7 @@ export default function SignInPage() {
             <input
               type={showPassword ? "text" : "password"}
               placeholder="password"
+              onChange={(e)=>{setPassword(e.target.value)}}
               className="w-full rounded-full px-5 py-3 pr-12 bg-white border border-gray-200 text-sm text-gray-400 outline-none focus:ring-2 focus:ring-black/10"
             />
             <button
@@ -43,6 +71,10 @@ export default function SignInPage() {
             </button>
           </div>
         </div>
+
+        {error && (
+          <p className="text-sm text-red-500 px-2">{error}</p>
+        )}
 
         <div className="text-center">
           <Link href="/forgot-password" className="text-xs text-black underline underline-offset-2">
@@ -56,6 +88,7 @@ export default function SignInPage() {
         >
           Log in
         </button>
+
       </form>
 
       <div className="flex items-center gap-3 my-6">
@@ -87,6 +120,8 @@ export default function SignInPage() {
           Need an account? Sign up
         </Link>
       </p>
+
+
     </div>
   )
 }
