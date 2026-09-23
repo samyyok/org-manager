@@ -28,9 +28,10 @@ export default function SignInPage() {
 
     const {error} = await supabase.auth.signUp({email,
       password,
-      options: {
+      /*options: {
       emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/confirm?next=/sign-in`
-    }});
+    }*/
+  });
     
 
     if(error){

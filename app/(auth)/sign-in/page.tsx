@@ -5,6 +5,7 @@ import Link from "next/link"
 import { Eye, EyeOff } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import {useRouter} from "next/navigation"
+import GoogleSignInButton from "@/components/auth/googleSignInButton"
 
 
 export default function SignInPage() {
@@ -15,6 +16,8 @@ export default function SignInPage() {
 
   const supabase = createClient();
   const router = useRouter();
+
+  
 
   async function submitForm(){
     setError("");
@@ -98,13 +101,16 @@ export default function SignInPage() {
       </div>
 
       <div className="flex flex-col gap-3">
-        <button
+        
+      <button
           type="button"
           className="w-full flex items-center justify-center gap-3 rounded-full bg-white border border-gray-200 py-3 text-sm font-medium text-black hover:bg-gray-50 transition-colors"
         >
           <GoogleIcon />
           Continue with Google
         </button>
+
+        <GoogleSignInButton/>
 
         <button
           type="button"
